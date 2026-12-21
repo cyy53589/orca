@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
+import type { RpcContext } from '../../../rpc/core'
+import type { OrchestrationDb } from '../../db/orchestration-db'
 import { OrchestrationError } from '../../orchestration-error'
 import { environmentStoreWriteCount } from '../../../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import type { RuntimeRequestGuard } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
@@ -130,6 +132,17 @@ export async function callRemoteOwnedServer(
       prepareGuard
     }
   )
+}
+
+/** A retry of a start this Orca already took on today's path stays there, whatever the server runs now. */
+export function holdsLocalReceipt(
+  db: OrchestrationDb,
+  ctx: RpcContext,
+  requestId: string | undefined
+): boolean {
+  const caller =
+    ctx.authenticatedCallerFingerprint ?? db.getOrCreateLocalMutationCallerFingerprint()
+  return requestId !== undefined && db.getMutationReceipt(caller, requestId) !== undefined
 }
 
 /** The server sees every caller here as one pairing, so the key is scoped to the caller first: two callers reusing an ID never collide there, and one caller retrying gets its first answer. */

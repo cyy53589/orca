@@ -23,7 +23,8 @@ import {
   getRemoteRunLink,
   type RemoteRunLinkRow
 } from '../../db/remote-owned/remote-run-links'
-import { callRemoteOwnedServer } from './remote-owned-calls'
+import { callRemoteOwnedServer, holdsLocalReceipt } from './remote-owned-calls'
+import { refuseRemoteFollowUpFromAnotherChat } from './remote-owned-follow-up-fence'
 import { remoteForwardKey, type RemoteForwardKey } from './remote-forward-caller'
 import {
   answeredWorktreeId,
@@ -94,6 +95,14 @@ export async function routeRemoteOwnedCall(
   // The forward carries the ordinary contract, so the server would run a missing receipt anew.
   refuseReplayOnly(request)
   await refuseRemoteItemMail(runtime, request, subject, values)
+  refuseRemoteFollowUpFromAnotherChat(
+    runtime,
+    ctx,
+    request.method,
+    subject.link,
+    subject.dispatchId,
+    values
+  )
   const record = subject.dispatchId ? getRemoteDispatch(db, subject.dispatchId) : undefined
   if (request.method === 'orchestration.workerShow' && record) {
     // A status read is this Orca's record, never a call there: instant whatever the server is doing.
@@ -319,15 +328,4 @@ function seedNamedDispatches(db: OrchestrationDb, subject: RemoteSubject, answer
   if (created) {
     db.crewChanges.notify()
   }
-}
-
-/** A retry of a start this Orca already took on today's path stays there, whatever the server runs now. */
-function holdsLocalReceipt(
-  db: OrchestrationDb,
-  ctx: RpcContext,
-  requestId: string | undefined
-): boolean {
-  const caller =
-    ctx.authenticatedCallerFingerprint ?? db.getOrCreateLocalMutationCallerFingerprint()
-  return requestId !== undefined && db.getMutationReceipt(caller, requestId) !== undefined
 }

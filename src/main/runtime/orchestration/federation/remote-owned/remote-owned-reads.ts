@@ -7,6 +7,8 @@ import {
 } from '../../db/remote-owned/remote-dispatch-records'
 import { remoteDispatchProgress } from '../../db/remote-owned/remote-dispatch-progress'
 import { getRemoteRunLink } from '../../db/remote-owned/remote-run-links'
+import { structuredMailboxCustody } from '../../mailbox/routing/structured-session-mail-target'
+import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { PeerServerAnswerStatus } from '../peer-mail/peer-mail-relay'
 
 type ReadsRuntime = Pick<
@@ -101,7 +103,7 @@ export async function remoteWorkerShow(runtime: ReadsRuntime, record: RemoteDisp
     observation: {
       status: 'unverifiable' as const,
       exactWorker: false,
-      reason: `${recordNote(server, heard, closedBecause)} Its output is kept only on ${server.name}.${owedStop}`
+      reason: `${recordNote(server, heard, closedBecause)} Its output is kept only on ${server.name}.${owedStop}${unreadReportNote(runtime.getOrchestrationDb(), record)}`
     },
     server: {
       ...server,
@@ -111,6 +113,26 @@ export async function remoteWorkerShow(runtime: ReadsRuntime, record: RemoteDisp
     lastReport: record.last_report,
     autoReleaseAt: null
   }
+}
+
+/** A finished worker's report stays on the Run mailbox. Say so when that Run has no chat that can read it. */
+function unreadReportNote(db: OrchestrationDb, record: RemoteDispatchRow): string {
+  const unread = db.db
+    .prepare(
+      `SELECT m.id AS id FROM messages m
+       JOIN message_dispatch_provenance p ON p.message_id = m.id
+       WHERE p.dispatch_id = ? AND m.type = 'worker_done' AND m.read = 0 AND m.delivered_at IS NULL
+       LIMIT 1`
+    )
+    .get(record.dispatch_id)
+  const unreadId =
+    unread && typeof unread === 'object' && 'id' in unread && typeof unread.id === 'string'
+      ? unread.id
+      : undefined
+  if (!unreadId || structuredMailboxCustody(`run:${record.run_id}`, db) !== 'elsewhere') {
+    return ''
+  }
+  return ` ${unreadId} is unread on run:${record.run_id} because that Run's coordinating chat cannot be reached.`
 }
 
 function recordNote(
