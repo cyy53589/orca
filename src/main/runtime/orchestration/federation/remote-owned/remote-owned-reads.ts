@@ -124,12 +124,15 @@ function unreadReportNote(db: OrchestrationDb, record: RemoteDispatchRow): strin
        WHERE p.dispatch_id = ? AND m.type = 'worker_done' AND m.read = 0 AND m.delivered_at IS NULL
        LIMIT 1`
     )
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the SELECT names exactly this column.
-    .get(record.dispatch_id) as { id: string } | undefined
-  if (!unread || structuredMailboxCustody(`run:${record.run_id}`, db) !== 'elsewhere') {
+    .get(record.dispatch_id)
+  const unreadId =
+    unread && typeof unread === 'object' && 'id' in unread && typeof unread.id === 'string'
+      ? unread.id
+      : undefined
+  if (!unreadId || structuredMailboxCustody(`run:${record.run_id}`, db) !== 'elsewhere') {
     return ''
   }
-  return ` ${unread.id} is unread on run:${record.run_id} because that Run's coordinating chat cannot be reached.`
+  return ` ${unreadId} is unread on run:${record.run_id} because that Run's coordinating chat cannot be reached.`
 }
 
 function recordNote(
