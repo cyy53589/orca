@@ -110,9 +110,15 @@ export function useNativeChatRewind(input: RewindInput) {
     [dialogController, sharedRequest]
   )
   const shared = rewind.surface
+  const composerScopeKey = input.composerScopeKey
   const surface = useMemo<NativeChatRewindSurface | undefined>(
-    () => shared && { ...shared, request },
-    [shared, request]
+    () =>
+      shared && {
+        ...shared,
+        request,
+        ...(composerScopeKey ? { composerScopeKey } : {})
+      },
+    [shared, request, composerScopeKey]
   )
   return { ...rewind, request, surface, dialogController }
 }

@@ -1,4 +1,6 @@
 import { useContext } from 'react'
+import { NativeChatUserMessageEditor } from './NativeChatUserMessageEditor'
+import { useNativeChatUserMessageReedit } from './use-native-chat-user-message-reedit'
 import { NativeChatSetupButton } from '../../host-access/NativeChatSetupButton'
 import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
 import { NativeChatUserBubble } from './NativeChatUserBubble'
@@ -160,6 +162,12 @@ export function NativeChatUserMessageRow({
   const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)
   // A Slack message draws its markup; copy keeps `markdown`, its readable form.
   const drawn = message.drawnMarkdown
+  const rewindAction = rewind && !sending ? { itemId: message.id, surface: rewind } : undefined
+  const reedit = useNativeChatUserMessageReedit(
+    markdown,
+    rewindAction && !from && !temporary ? rewind : undefined,
+    message.id
+  )
   if (folded && !unfoldedForFind) {
     return <div ref={rowRef} hidden />
   }
@@ -167,7 +175,6 @@ export function NativeChatUserMessageRow({
   // writes one into a connector asker's words, so text shaped like it there shows as typed.
   const replyQuote = from || message.asker ? null : nativeChatReplyQuoteOf(markdown)
   const shownMarkdown = replyQuote?.rest ?? markdown
-  const rewindAction = rewind && !sending ? { itemId: message.id, surface: rewind } : undefined
   const showsMeta =
     !from &&
     !(sending && deliveryNotice?.text !== undefined) &&
@@ -217,8 +224,26 @@ export function NativeChatUserMessageRow({
           onRefolded={onRefolded}
         />
       ) : (
-        <NativeChatUserBubble className="select-text">
-          {temporary ? (
+        <NativeChatUserBubble
+          className="select-text"
+          onDoubleClick={
+            reedit.canEdit
+              ? (event) => {
+                  event.preventDefault()
+                  reedit.begin()
+                }
+              : undefined
+          }
+        >
+          {reedit.editing ? (
+            <NativeChatUserMessageEditor
+              value={reedit.draft}
+              disabled={reedit.sending}
+              onChange={reedit.setDraft}
+              onCancel={reedit.cancel}
+              onSubmit={(confirm) => void reedit.submit(confirm)}
+            />
+          ) : temporary ? (
             <PendingUserBubbleContent
               messageId={message.id}
               prose={prose}

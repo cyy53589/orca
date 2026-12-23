@@ -1,7 +1,7 @@
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import { MobileNativeChatUnsentNoticeUpdate } from './MobileNativeChatUnsentNoticeUpdate'
 import { Text, View } from 'react-native'
-import { MobileNativeChatLongPressContent as Content } from '../message-content/MobileNativeChatLongPressContent'
+import { MobileNativeChatMessagePress as Content } from '../message-content/MobileNativeChatMessagePress'
 import { splitNativeChatBlocks } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-fold'
 import { nativeChatToolRunViewedImages } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-viewed-images'
 import { selectActiveToolCall } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-activity'
@@ -300,7 +300,14 @@ function MobileNativeChatMessageImpl({
       {turnStatusAbove ? statusRow : null}
       <View style={[styles.row, isUser && styles.rowUser]} testID={mobileNativeChatRowId(rowId)}>
         <Marks.MobileNativeChatConnectorMarks message={message} tagged={!agentFrom} end={isUser} />
-        <Content {...{ onLongPress, around }} style={bubbleStyle}>
+        <Content
+          message={message}
+          isUser={isUser}
+          rewindable={rewindable}
+          onLongPress={onLongPress}
+          around={around}
+          style={bubbleStyle}
+        >
           <View style={parts.lead ? (isUser ? styles.leadUser : styles.lead) : undefined}>
             {agentFrom ? (
               <MobileNativeChatAgentMessageCard
@@ -326,6 +333,7 @@ function MobileNativeChatMessageImpl({
                     {proseRows(drawnProse.filter(Chat.isImageRefBlock))}
                     <MobileNativeChatUserMessageFold
                       text={deriveNativeChatRowContent(message.blocks).markdown}
+                      messageId={message.id}
                       fontScale={fontScale}
                       open={userMessageOpen === true}
                       onToggle={() => onToggleUserMessage?.(message.id)}

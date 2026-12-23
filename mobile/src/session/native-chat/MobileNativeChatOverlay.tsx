@@ -254,6 +254,8 @@ export function MobileNativeChatOverlayContent({
       linkOpenMode={linkOpenMode}
       rewind={controller.nativeChatRewind}
       rewindUnavailable={controller.nativeChatRewindUnavailable}
+      composerScopeKey={controller.chatComposerScopeKey}
+      onSend={images.sendNativeChat}
     >
       <MobileMarkdownLinksContext.Provider value={markdownLinks}>
         <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>

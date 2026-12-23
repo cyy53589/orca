@@ -24,3 +24,29 @@ export function appendReturnedDraftText(
   }
   return `${kept}\n\n${text}`
 }
+
+/** Put the edited words where rewind just returned the original message, keeping any earlier draft. */
+export function replaceReturnedDraftText(
+  before: string,
+  after: string,
+  returned: string,
+  edited: string
+): string {
+  const kept = before.trimEnd()
+  const replaces = kept === '' || isLoneStructuredAgentSessionConversationCommand(kept)
+  if (after !== before) {
+    return replaces ? edited : `${kept}\n\n${edited}`
+  }
+  // Rewind leaves the draft unchanged when it already ends with this message.
+  if (appendReturnedDraftText(before, returned) !== before) {
+    return after
+  }
+  const returnedTrim = returned.trimEnd()
+  if (kept === returnedTrim) {
+    return edited
+  }
+  if (kept.endsWith(`\n\n${returnedTrim}`)) {
+    return `${kept.slice(0, kept.length - returnedTrim.length)}${edited}`
+  }
+  return after
+}

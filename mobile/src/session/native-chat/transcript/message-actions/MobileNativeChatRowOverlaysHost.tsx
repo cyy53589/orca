@@ -33,6 +33,8 @@ import { recomputeOn } from '../../../../hooks/recompute-on'
 import { sayMobileNativeChatRewind } from '../../history/mobile-native-chat-rewind-copy'
 import { useMobileNativeChatRewindDialog } from './use-mobile-native-chat-rewind-dialog'
 import { MobileNativeChatRewindDialog } from './MobileNativeChatRewindDialog'
+import { MobileNativeChatUserEditContext } from './mobile-native-chat-user-edit'
+import { useMobileNativeChatUserEdit } from './use-mobile-native-chat-user-edit'
 
 export function MobileNativeChatRowOverlaysHost({
   conversation,
@@ -41,6 +43,8 @@ export function MobileNativeChatRowOverlaysHost({
   linkOpenMode,
   rewind,
   rewindUnavailable = null,
+  composerScopeKey,
+  onSend,
   children
 }: {
   conversation: MobileNativeChatConversation
@@ -51,6 +55,8 @@ export function MobileNativeChatRowOverlaysHost({
   /** The chat's "Rewind to here"; absent where it can't rewind. */
   rewind?: AgentSessionRewindSurface
   rewindUnavailable?: MobileNativeChatRewindUnavailable | null
+  composerScopeKey?: string | null
+  onSend?: (text: string) => Promise<boolean>
   children?: React.ReactNode
 }): React.JSX.Element {
   const t = useMobileTranslation()
@@ -64,9 +70,16 @@ export function MobileNativeChatRowOverlaysHost({
         )
   const {
     openRewind,
+    requestRewind,
     dialog,
     close: closeRewind
   } = useMobileNativeChatRewindDialog(rewind, unavailableLine)
+  const userEdit = useMobileNativeChatUserEdit({
+    rewind,
+    composerScopeKey,
+    requestRewind,
+    onSend
+  })
   // Keep pressed message text with its conversation so streaming cannot rewrite an open sheet.
   const [shown, setShown] = useMobileNativeChatConversationState<{
     image?: MobileNativeChatViewedImage
@@ -134,8 +147,10 @@ export function MobileNativeChatRowOverlaysHost({
     <MobileNativeChatRowOverlaysContext.Provider value={overlays}>
       <MarkdownLinkHandlerContext.Provider value={openLink}>
         <MobileNativeChatRewindContext.Provider value={rewind}>
-          {children}
-          {opened}
+          <MobileNativeChatUserEditContext.Provider value={userEdit}>
+            {children}
+            {opened}
+          </MobileNativeChatUserEditContext.Provider>
         </MobileNativeChatRewindContext.Provider>
       </MarkdownLinkHandlerContext.Provider>
       {dialog ? <MobileNativeChatRewindDialog dialog={dialog} onClose={closeRewind} /> : null}

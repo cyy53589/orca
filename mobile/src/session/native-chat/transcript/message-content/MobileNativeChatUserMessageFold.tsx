@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
+import { MobileNativeChatUserEditContext } from '../message-actions/mobile-native-chat-user-edit'
+import { MobileNativeChatUserMessageEditor } from './MobileNativeChatUserMessageEditor'
 import { Pressable, Text, View } from 'react-native'
 import {
   NATIVE_CHAT_USER_MESSAGE_MAX_UNFOLDED_LINES,
@@ -13,6 +15,7 @@ import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 
 export function MobileNativeChatUserMessageFold({
   text,
+  messageId,
   fontScale,
   open,
   onToggle,
@@ -21,6 +24,7 @@ export function MobileNativeChatUserMessageFold({
   children
 }: {
   text: string
+  messageId?: string
   fontScale: number
   // Keep disclosure in the transcript across row recycling.
   open: boolean
@@ -32,9 +36,13 @@ export function MobileNativeChatUserMessageFold({
   const markdownStyles = useThemedStyles(chatStylesSheet)
   const styles = useThemedStyles(stylesThemedSheet)
   const t = useMobileTranslation()
+  const edit = useContext(MobileNativeChatUserEditContext)
   const longText = useMemo(() => nativeChatUserMessageFolds(text), [text])
   const [height, setHeight] = useState<number | null>(null)
   const { textScale, lineSpacing } = useNativeChatProseText(fontScale, true)
+  if (messageId && edit?.editingId === messageId) {
+    return <MobileNativeChatUserMessageEditor />
+  }
   const clip =
     NATIVE_CHAT_USER_MESSAGE_MAX_UNFOLDED_LINES *
     markdownStyles.paragraph.lineHeight *

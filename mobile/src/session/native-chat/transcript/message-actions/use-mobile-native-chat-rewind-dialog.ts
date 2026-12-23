@@ -16,6 +16,7 @@ export function useMobileNativeChatRewindDialog(
   unavailableMessage?: string
 ): {
   openRewind: (itemId: string) => void
+  requestRewind: (itemId: string) => Promise<{ handedBack: boolean; sendReady: boolean }>
   dialog: MobileNativeChatRewindDialogState | null
   close: (answer: AgentSessionRewindConfirmAnswer) => void
 } {
@@ -43,20 +44,20 @@ export function useMobileNativeChatRewindDialog(
     },
     []
   )
-  const openRewind = useCallback((itemId: string) => {
+  const requestRewind = useCallback((itemId: string) => {
     const { rewind: surface, unavailableMessage: unavailable } = latest.current
     if (!surface) {
       if (unavailable) {
         setDialog({ kind: 'notice', message: unavailable })
       }
-      return
+      return Promise.resolve({ handedBack: false, sendReady: false })
     }
     if (surface.disabledReason) {
       setDialog({ kind: 'notice', message: surface.disabledReason })
-      return
+      return Promise.resolve({ handedBack: false, sendReady: false })
     }
     const { checkCheckpoint } = surface
-    void surface.request(
+    return surface.request(
       itemId,
       () =>
         new Promise<AgentSessionRewindConfirmAnswer>((resolve) => {
@@ -86,5 +87,11 @@ export function useMobileNativeChatRewindDialog(
         })
     )
   }, [])
-  return { openRewind, dialog, close }
+  const openRewind = useCallback(
+    (itemId: string) => {
+      void requestRewind(itemId)
+    },
+    [requestRewind]
+  )
+  return { openRewind, requestRewind, dialog, close }
 }

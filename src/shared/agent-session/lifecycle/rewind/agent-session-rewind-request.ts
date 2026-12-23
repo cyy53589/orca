@@ -149,7 +149,10 @@ export function createAgentSessionRewindHook(
     }, [inFlight, blockedRef, setSending, setAwaiting])
 
     const request = useCallback(
-      async (itemId: string, confirm: () => Promise<AgentSessionRewindConfirmAnswer>) => {
+      async (
+        itemId: string,
+        confirm: () => Promise<AgentSessionRewindConfirmAnswer>
+      ): Promise<{ handedBack: boolean; sendReady: boolean }> => {
         const captured = latest.current
         const issuing = conversationOf(captured)
         const own = shown.current
@@ -163,12 +166,13 @@ export function createAgentSessionRewindHook(
             captured.support?.supported === true && captured.support.portable
           ).has(itemId)
         ) {
-          return
+          return { handedBack: false, sendReady: false }
         }
         const isCurrent = captured.capturePresentation()
         const expectedEpoch = captured.state.epoch!
         own.inFlight.current = issuing
         let keepBlocked = false
+        let handedBack = false
         try {
           const answer = await confirm()
           const confirmed = typeof answer === 'boolean' ? answer : answer.confirmed
@@ -181,19 +185,19 @@ export function createAgentSessionRewindHook(
             !isCurrent() ||
             conversationOf(current) !== issuing
           ) {
-            return
+            return { handedBack: false, sendReady: false }
           }
           if (
             current.state.epoch !== expectedEpoch ||
             current.state.cursor?.sequence !== captured.state.cursor?.sequence
           ) {
             current.notify.error(say('stale-epoch'))
-            return
+            return { handedBack: false, sendReady: false }
           }
           const blocked = blockedReason(current)
           if (blocked) {
             current.notify.error(blocked)
-            return
+            return { handedBack: false, sendReady: false }
           }
           own.blockedRef.current = true
           own.setSending(issuing)
@@ -212,6 +216,7 @@ export function createAgentSessionRewindHook(
           const returned =
             (outcome.kind === 'done' || reason === 'outcome-unknown') &&
             returnTargetToComposer(captured, itemId)
+          handedBack = returned
           // Only a known epoch of this chat shows the reset; another chat's, or none yet, proves nothing.
           const seen = conversationOf(latest.current) === issuing ? latest.current.state : null
           const reset = seen?.epoch != null && seen.epoch !== expectedEpoch
@@ -245,7 +250,7 @@ export function createAgentSessionRewindHook(
             })
           }
           if (!active.current || !isCurrent() || conversationOf(latest.current) !== issuing) {
-            return
+            return { handedBack, sendReady: !keepBlocked }
           }
           if (returned) {
             latest.current.onMessageReturned?.()
@@ -260,16 +265,17 @@ export function createAgentSessionRewindHook(
                 )
               )
             }
-            return
+            return { handedBack, sendReady: !keepBlocked }
           }
           if (outcome.kind !== 'not-done' || reset) {
-            return
+            return { handedBack, sendReady: !keepBlocked }
           }
           latest.current.notify.error(
             reason === 'outcome-unknown' && captured.returnToComposer
               ? say('returned-unknown')
               : say(agentSessionRewindReasonNotice(reason))
           )
+          return { handedBack, sendReady: !keepBlocked }
         } finally {
           if (own.inFlight.current === issuing) {
             own.inFlight.current = null
