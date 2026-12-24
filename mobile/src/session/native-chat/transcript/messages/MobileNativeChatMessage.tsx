@@ -300,14 +300,7 @@ function MobileNativeChatMessageImpl({
       {turnStatusAbove ? statusRow : null}
       <View style={[styles.row, isUser && styles.rowUser]} testID={mobileNativeChatRowId(rowId)}>
         <Marks.MobileNativeChatConnectorMarks message={message} tagged={!agentFrom} end={isUser} />
-        <Content
-          message={message}
-          isUser={isUser}
-          rewindable={rewindable}
-          onLongPress={onLongPress}
-          around={around}
-          style={bubbleStyle}
-        >
+        <Content {...{ message, isUser, rewindable, onLongPress, around }} style={bubbleStyle}>
           <View style={parts.lead ? (isUser ? styles.leadUser : styles.lead) : undefined}>
             {agentFrom ? (
               <MobileNativeChatAgentMessageCard
