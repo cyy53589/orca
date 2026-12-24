@@ -68,7 +68,7 @@ export function useMobileNativeChatUserEdit({
         }
       })
       .finally(() => setSending(false))
-  }, [composerScopeKey, draft, editing, onSend, requestRewind, rewind, sending])
+  }, [composerScopeKey, draft, editing, onSend, requestRewind, sending])
 
   return useMemo(() => {
     if (!rewind || !onSend) {

@@ -10,6 +10,41 @@ import {
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
 import { replaceReturnedDraftText } from '../../../../../../shared/native-chat/input/drafts/returned-draft-text'
 
+async function resendEditedUserMessage({
+  rewind,
+  itemId,
+  confirm,
+  markdown,
+  draft,
+  before
+}: {
+  rewind: NativeChatRewindSurface
+  itemId: string
+  confirm: ConfirmationDialogContextValue
+  markdown: string
+  draft: string
+  before: string
+}): Promise<boolean> {
+  const outcome = await rewind.request(itemId, confirm)
+  if (!outcome.handedBack) {
+    return false
+  }
+  const scope = rewind.composerScopeKey
+  if (scope) {
+    const after = readNativeChatComposerDraft(scope).text
+    const next = replaceReturnedDraftText(before, after, markdown, draft)
+    updateNativeChatComposerDraft(
+      scope,
+      { text: next, document: promptTextContent(next), skillOrigin: undefined },
+      'immediate'
+    )
+  }
+  if (outcome.sendReady) {
+    rewind.submitReturned?.()
+  }
+  return true
+}
+
 export function useNativeChatUserMessageReedit(
   markdown: string,
   rewind: NativeChatRewindSurface | undefined,
@@ -53,27 +88,13 @@ export function useNativeChatUserMessageReedit(
     const scope = rewind.composerScopeKey
     const before = scope ? readNativeChatComposerDraft(scope).text : ''
     setSending(true)
-    try {
-      const outcome = await rewind.request(itemId, confirm)
-      if (!outcome.handedBack) {
-        return
-      }
-      if (scope) {
-        const after = readNativeChatComposerDraft(scope).text
-        const next = replaceReturnedDraftText(before, after, markdown, draft)
-        updateNativeChatComposerDraft(
-          scope,
-          { text: next, document: promptTextContent(next), skillOrigin: undefined },
-          'immediate'
-        )
-      }
-      setEditing(false)
-      if (outcome.sendReady) {
-        rewind.submitReturned?.()
-      }
-    } finally {
-      setSending(false)
-    }
+    void resendEditedUserMessage({ rewind, itemId, confirm, markdown, draft, before })
+      .then((handedBack) => {
+        if (handedBack) {
+          setEditing(false)
+        }
+      })
+      .finally(() => setSending(false))
   }
 
   return { editing, draft, sending, canEdit, begin, cancel, setDraft, submit }
