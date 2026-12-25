@@ -104,5 +104,5 @@ export type AgentSessionRewindSurface = {
   request: (
     itemId: string,
     confirm: () => Promise<AgentSessionRewindConfirmAnswer>
-  ) => Promise<void>
+  ) => Promise<{ handedBack: boolean; sendReady: boolean }>
 }

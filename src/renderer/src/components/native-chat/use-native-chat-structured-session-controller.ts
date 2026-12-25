@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { useNativeChatProvisionalLaunch } from './host-access/use-native-chat-provisional-launch'
 import { useStructuredAgentSession } from './session/structured/use-structured-agent-session'
 import type { NativeChatStructuredViewProps } from './native-chat-view-types'
@@ -11,6 +11,7 @@ import type { NativeChatComposerHandle } from './composer/native-chat-composer-t
 import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useNativeChatRewindHost } from './messages/actions/use-native-chat-rewind-host'
+import { useNativeChatRewindResendSurface } from './messages/actions/use-native-chat-rewind-resend-surface'
 import {
   structuredAgentSessionHostExecutionArgs,
   useStructuredAgentSessionHostExecution
@@ -35,7 +36,7 @@ export function useNativeChatStructuredSessionController(
   // Paste target while a question card replaces the composer.
   const questionAnswerInputRef = useRef<HTMLTextAreaElement>(null)
   const { rewindHost, focusComposer } = useNativeChatRewindHost(activeProps, composerRef)
-  const controller = useStructuredAgentSession({
+  const session = useStructuredAgentSession({
     ...activeProps,
     // Why: Stop and a queued card's Edit give text back to the conversation's draft, as the composer keeps it.
     composerScopeKey: structuredAgentSessionDraftScopeKey(props.sessionId),
@@ -45,5 +46,10 @@ export function useNativeChatStructuredSessionController(
     transportEnabled: provisionalLaunch.transportEnabled,
     ...(provisionalLaunch.launch ? { launch: provisionalLaunch.launch } : {})
   })
+  const rewindSurface = useNativeChatRewindResendSurface(session.rewind.surface, composerRef)
+  const controller = useMemo(
+    () => ({ ...session, rewind: { ...session.rewind, surface: rewindSurface } }),
+    [session, rewindSurface]
+  )
   return { hostExecution, paneKey, composerRef, questionAnswerInputRef, focusComposer, controller }
 }

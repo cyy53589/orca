@@ -24398,6 +24398,11 @@
       },
       "dismissDeliveryNotice": "Dismiss",
       "editDeliveryNotice": "Edit",
+      "reedit": {
+        "label": "Edit message",
+        "hint": "Enter to resend · Esc to cancel",
+        "empty": "Write a message to resend."
+      },
       "addSelectionToChat": "Add to Chat",
       "messageNotSent": "Message not sent",
       "userMessage": {

@@ -8,7 +8,14 @@ import type { AgentSessionRewindReason } from '../../../../../../shared/agent-se
 export type NativeChatRewindSurface = {
   disabledReason: string | null
   eligibleItemIds?: ReadonlySet<string>
-  request: (itemId: string, confirm: ConfirmationDialogContextValue) => Promise<void>
+  request: (
+    itemId: string,
+    confirm: ConfirmationDialogContextValue
+  ) => Promise<{ handedBack: boolean; sendReady: boolean }>
+  /** Draft the rewound message returns to. */
+  composerScopeKey?: string
+  /** Sends the composer draft, once rewind admits a send. */
+  submitReturned?: () => void
 }
 
 export type NativeChatRewindHost = {

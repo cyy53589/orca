@@ -40,6 +40,7 @@ export function useStructuredNativeChatSubmitReveal(
 } {
   const { messageListRef, revealLatest, captureRevealLatest } = useNativeChatRevealLatest()
   const { respond, queuedMessages, capturePresentation, rewind } = controller
+  const rowRewind = rewind
   const revealingRetryLaunch = useCallback(() => {
     if (startsHeld) {
       return
@@ -141,8 +142,8 @@ export function useStructuredNativeChatSubmitReveal(
     ]
   )
   const rows = useMemo(
-    () => ({ rewind, waitingAgentMail, waitingAgentRows: agentMail }),
-    [rewind, waitingAgentMail, agentMail]
+    () => ({ rewind: rowRewind, waitingAgentMail, waitingAgentRows: agentMail }),
+    [rowRewind, waitingAgentMail, agentMail]
   )
   return {
     messageListRef,

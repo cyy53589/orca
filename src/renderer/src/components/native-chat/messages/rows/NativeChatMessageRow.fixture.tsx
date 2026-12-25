@@ -1,4 +1,5 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
+import { ConfirmationDialogProvider } from '../../../dismiss/confirmation/confirmation-dialog'
 import type { AgentJournalSubmission } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { agentJournalSubmissionKey } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { MessageRow } from './NativeChatMessageRow'
@@ -246,4 +247,58 @@ export const rtlBidi = defineFixture({
       />
     </div>
   )
+})
+
+export const reeditIdle = defineFixture({
+  width: 640,
+  render: () => (
+    <ConfirmationDialogProvider>
+      <div className="native-chat-appearance p-4">
+        <MessageRow
+          message={{
+            id: 'reedit-user',
+            role: 'user',
+            timestamp: 0,
+            source: 'transcript',
+            blocks: [{ type: 'text', text: 'Ship the parser, then update the greeting.' }]
+          }}
+          rewind={{
+            disabledReason: null,
+            request: async () => ({ handedBack: false, sendReady: false })
+          }}
+          expandSignal={false}
+          onScrollMessageToTop={() => {}}
+        />
+      </div>
+    </ConfirmationDialogProvider>
+  )
+})
+
+export const reedit = defineFixture({
+  width: 640,
+  render: () => (
+    <ConfirmationDialogProvider>
+      <div className="native-chat-appearance p-4">
+        <MessageRow
+          message={{
+            id: 'reedit-user',
+            role: 'user',
+            timestamp: 0,
+            source: 'transcript',
+            blocks: [{ type: 'text', text: 'Ship the parser, then update the greeting.' }]
+          }}
+          rewind={{
+            disabledReason: null,
+            request: async () => ({ handedBack: false, sendReady: false })
+          }}
+          expandSignal={false}
+          onScrollMessageToTop={() => {}}
+        />
+      </div>
+    </ConfirmationDialogProvider>
+  ),
+  interact: async (frame) => {
+    const bubble = frame.querySelector<HTMLElement>('.select-text')
+    bubble?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+  }
 })

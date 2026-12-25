@@ -3,10 +3,12 @@ import { cn } from '@/lib/class-names'
 
 export function NativeChatUserBubble({
   className,
-  children
+  children,
+  onDoubleClick
 }: {
   className?: string
   children: React.ReactNode
+  onDoubleClick?: React.MouseEventHandler<HTMLDivElement>
 }): React.JSX.Element {
   return (
     <div
@@ -15,6 +17,7 @@ export function NativeChatUserBubble({
         'min-w-0 max-w-[80%] rounded-xl border border-chat-user-border bg-chat-user-surface px-3.5 py-2.5 text-sm text-chat-foreground-strong',
         className
       )}
+      onDoubleClick={onDoubleClick}
     >
       {children}
     </div>

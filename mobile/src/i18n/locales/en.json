@@ -4421,6 +4421,11 @@
       "loadFailed": "Retry full message",
       "showFullMessage": "Show full message"
     },
+    "reedit": {
+      "label": "Edit message",
+      "resend": "Resend",
+      "empty": "Write a message to resend."
+    },
     "askRow": {
       "awaiting": "Awaiting user input:",
       "awaitingUnnamed": "Awaiting user input",
