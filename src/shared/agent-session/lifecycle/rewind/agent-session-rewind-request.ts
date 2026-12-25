@@ -6,6 +6,11 @@ import {
 import { rowsBesideStreamedText } from '../../view/structured-agent-session-streamed-text-rows'
 import { nativeChatRewindOffered } from '../../../native-chat/transcript/turns/native-chat-rewind-eligibility'
 import { withinAgentSessionRewindReplyDeadline } from './agent-session-rewind-reply-deadline'
+import {
+  blockedNotice,
+  conversationOf,
+  returnTargetToComposer
+} from './agent-session-rewind-request-support'
 import { perChatAgentSessionRewindGuards } from './agent-session-rewind-guards'
 import type { AgentSessionRewindGuards } from './agent-session-rewind-guards'
 import type { AgentSessionRewindPartlyRestored } from './agent-session-rewind'
@@ -30,35 +35,6 @@ export {
 
 /** How long a confirmed rewind waits for its new conversation before letting go. */
 export const AGENT_SESSION_REWIND_RESET_TIMEOUT_MS = 120_000
-
-/** What guards, waits and every "does this chat still show" check go by. */
-function conversationOf(input: AgentSessionRewindInput): string {
-  return input.conversationKey ?? input.sessionId
-}
-
-function blockedNotice(input: AgentSessionRewindInput): AgentSessionRewindNotice | null {
-  if (input.hostBlockedReason) {
-    return agentSessionRewindReasonNotice(input.hostBlockedReason)
-  }
-  if (input.support?.supported === false && !nativeChatRewindOffered(input.support)) {
-    return agentSessionRewindReasonNotice(input.support.reason)
-  }
-  const { state } = input
-  if (!input.support || !state.epoch || state.fence === null || state.status !== 'ready') {
-    return 'unavailable'
-  }
-  return input.blocked ? 'busy' : null
-}
-
-/** Whether the message went back; read from the state the user confirmed against. */
-function returnTargetToComposer(input: AgentSessionRewindInput, itemId: string): boolean {
-  const target = input.state.items.find((item) => item.itemId === itemId)
-  if (!input.returnToComposer || target?.body.kind !== 'message') {
-    return false
-  }
-  input.returnToComposer(itemId, target.body)
-  return true
-}
 
 /** One rewind flow for every client; React and the client's wording come in so mobile and desktop share the rules. */
 export function createAgentSessionRewindHook(

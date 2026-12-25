@@ -110,13 +110,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   )
   const hostSendGate = useNativeChatHostSendGate(props.target, activeAgent, hostOutage)
   const hostHeld = hostSendGate.sendBlockedReason !== null
-  const submits = useSubmitReveal(
-    controller,
-    provisionalLaunch.retry,
-    hostHeld,
-    focusComposer,
-    composerRef
-  )
+  const submits = useSubmitReveal(controller, provisionalLaunch.retry, hostHeld, focusComposer)
   const promptResponse = useStructuredPromptResponseHold(submits.respond)
   const needsFailureFacts =
     submits.queuedMessages.cards.some((card) => card.state === 'returned') ||

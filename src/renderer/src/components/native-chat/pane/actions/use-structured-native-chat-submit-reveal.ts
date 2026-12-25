@@ -1,7 +1,7 @@
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 // Reveal local actions at press and Resume after confirmed unpause; host delivery, queued drafts and Stop preserve reader position.
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createMembershipStore } from '../../../../../../shared/collections/membership-store'
 import {
   useNativeChatRevealLatest,
@@ -11,8 +11,6 @@ import type { useStructuredAgentSession } from '../../session/structured/use-str
 import type { StructuredAgentSessionQueuedMessagesController } from '../../queue/use-structured-agent-session-queued-messages'
 import type { NativeChatWaitingAgentMail } from '../../queue/NativeChatWaitingAgentMailActions'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
-import { useNativeChatRewindResendSurface } from '../../messages/actions/use-native-chat-rewind-resend-surface'
-import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
 
 type StructuredController = ReturnType<typeof useStructuredAgentSession>
 type RowRewind = { surface: NativeChatRewindSurface | undefined }
@@ -25,8 +23,7 @@ export function useStructuredNativeChatSubmitReveal(
   /** The host may take no turn: no card is sent now or resumed, and no failed start retried. */
   startsHeld = false,
   /** Where focus returns once a waiting agent message's own control is gone. */
-  focusComposer?: () => void,
-  composerRef?: RefObject<NativeChatComposerHandle | null>
+  focusComposer?: () => void
 ): {
   messageListRef: React.RefObject<NativeChatMessageListHandle | null>
   revealLatest: () => void
@@ -43,8 +40,7 @@ export function useStructuredNativeChatSubmitReveal(
 } {
   const { messageListRef, revealLatest, captureRevealLatest } = useNativeChatRevealLatest()
   const { respond, queuedMessages, capturePresentation, rewind } = controller
-  const resendSurface = useNativeChatRewindResendSurface(rewind.surface, composerRef)
-  const rowRewind = useMemo(() => ({ surface: resendSurface }), [resendSurface])
+  const rowRewind = rewind
   const revealingRetryLaunch = useCallback(() => {
     if (startsHeld) {
       return
